@@ -11,6 +11,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.util.Log;
 import android.view.KeyEvent;
@@ -39,7 +40,7 @@ public final class Kiosk implements Application.ActivityLifecycleCallbacks {
     private View curtain;
     private boolean dark, swallowTouch, browserAlive, watching;
     private int taps, failures;
-    private long firstTap;
+    private long firstTap, lastLoad;
 
     public static void init(Application app) {
         // GeckoApplication también arranca en procesos auxiliares: ahí no hay pantallas y no molesta.
@@ -59,6 +60,7 @@ public final class Kiosk implements Application.ActivityLifecycleCallbacks {
         prefs(from).edit().putString("base", base).commit();
         Intent i = new Intent().setClassName(from, BROWSER);
         self.failures = 0;
+        self.lastLoad = SystemClock.elapsedRealtime();
         if (self.browserAlive && loadInCurrentTab(base + PATH)) {
             i.setAction(Intent.ACTION_MAIN).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
         } else {
@@ -73,6 +75,7 @@ public final class Kiosk implements Application.ActivityLifecycleCallbacks {
             Class<?> tabs = Class.forName("org.mozilla.gecko.Tabs");
             Object instance = tabs.getMethod("getInstance").invoke(null);
             tabs.getMethod("loadUrl", String.class).invoke(instance, url);
+            self.lastLoad = SystemClock.elapsedRealtime();
             return true;
         } catch (Exception e) {
             Log.w("Kiosk", "loadUrl", e);
@@ -80,25 +83,53 @@ public final class Kiosk implements Application.ActivityLifecycleCallbacks {
         }
     }
 
-    /** Si Home Assistant deja de responder (cambió de IP o puerto) vuelve a buscarlo. */
+    /** Dirección principal: siempre tiene prioridad. Solo cambia si se escribe otra a mano. */
+    static String main(Context c) { return prefs(c).getString("main", BASE); }
+
+    /** Vigila sin parar: vuelve a la dirección principal, recarga páginas con error o busca de nuevo. */
     private void watch() {
         if (watching) return;
         watching = true;
         Thread t = new Thread(() -> {
             while (true) {
-                try { Thread.sleep(15000); } catch (InterruptedException e) { return; }
-                String base = prefs(app).getString("base", BASE);
-                boolean ok = Scanner.reachable(base);
-                ui.post(() -> check(ok));
+                try { Thread.sleep(10000); } catch (InterruptedException e) { return; }
+                String main = main(app), base = prefs(app).getString("base", main);
+                boolean mainOk = Scanner.reachable(main);
+                boolean ok = base.equals(main) ? mainOk : Scanner.reachable(base);
+                ui.post(() -> check(base, ok, base.equals(main) ? null : mainOk ? main : null));
             }
         });
         t.setDaemon(true);
         t.start();
     }
 
-    private void check(boolean ok) {
-        if (ok || !isBrowser(current)) { failures = 0; return; }
-        if (++failures >= 2) { failures = 0; search(false); }
+    private void check(String base, boolean ok, String backTo) {
+        if (!isBrowser(current)) { failures = 0; return; }
+        if (backTo != null) { open(current, backTo); return; }
+        if (!ok) {
+            if (++failures >= 2) { failures = 0; search(false); }
+            return;
+        }
+        failures = 0;
+        if (SystemClock.elapsedRealtime() - lastLoad > 20000 && !pageOk(base)) loadInCurrentTab(base + PATH);
+    }
+
+    /** El servidor responde: ¿la página quedó en error, en otro sitio o trabada cargando? */
+    private boolean pageOk(String base) {
+        try {
+            Class<?> tabs = Class.forName("org.mozilla.gecko.Tabs");
+            Object tab = tabs.getMethod("getSelectedTab").invoke(tabs.getMethod("getInstance").invoke(null));
+            if (tab == null) return false;
+            int state = (Integer) tab.getClass().getMethod("getState").invoke(tab);
+            String url = String.valueOf(tab.getClass().getMethod("getURL").invoke(tab));
+            if (state == 1) return SystemClock.elapsedRealtime() - lastLoad < 90000; // cargando
+            boolean good = state != 3 && url.startsWith(base);
+            if (!good) Log.w("Kiosk", "recargo: estado " + state + " en " + url);
+            return good;
+        } catch (Exception e) {
+            Log.w("Kiosk", "pageOk", e);
+            return true;
+        }
     }
 
     private void search(boolean forget) {

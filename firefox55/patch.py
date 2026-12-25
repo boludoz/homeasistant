@@ -50,4 +50,4 @@ edit(G + 'BrowserApp.smali', (r'(\.method public refreshToolbarHeight\(\)V.*?Vie
 # Es una versión modificada: no enviar telemetría a Mozilla
 edit(G + 'telemetry/TelemetryUploadService.smali', (r'(\.method public static isUploadEnabledByAppConfig\(Landroid/content/Context;\)Z\s+\.locals \d+)',
      r'\1\n    const/4 v0, 0x0\n    return v0'))
-edit(src + '/apktool.yml', (r'versionCode: \d+', 'versionCode: 6'), (r'versionName: [\d.]+', 'versionName: 2.3'))
+edit(src + '/apktool.yml', (r'versionCode: \d+', 'versionCode: 7'), (r'versionName: [\d.]+', 'versionName: 2.4'))
