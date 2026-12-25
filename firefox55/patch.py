@@ -50,4 +50,31 @@ edit(G + 'BrowserApp.smali', (r'(\.method public refreshToolbarHeight\(\)V.*?Vie
 # Es una versión modificada: no enviar telemetría a Mozilla
 edit(G + 'telemetry/TelemetryUploadService.smali', (r'(\.method public static isUploadEnabledByAppConfig\(Landroid/content/Context;\)Z\s+\.locals \d+)',
      r'\1\n    const/4 v0, 0x0\n    return v0'))
-edit(src + '/apktool.yml', (r'versionCode: \d+', 'versionCode: 7'), (r'versionName: [\d.]+', 'versionName: 2.4'))
+edit(src + '/apktool.yml', (r'versionCode: \d+', 'versionCode: 8'), (r'versionName: [\d.]+', 'versionName: 2.5'))
+
+# El panel siempre se dibuja como pestaña visible: Firefox limita a 1 cuadro por segundo
+# (y frena los temporizadores) lo que considera en segundo plano.
+import zipfile
+omni = src + '/assets/omni.ja'
+PREFS = '''
+pref("layout.throttled_frame_rate", 60);
+pref("dom.min_background_timeout_value", 1000);
+'''
+KEEP = '''
+var CasaKeepActive = setInterval(function() {
+  try {
+    let tab = BrowserApp.selectedTab;
+    if (tab && !tab.getActive()) { Cu.reportError("Casa: pestaña inactiva, la reactivo"); tab.setActive(true); }
+  } catch (e) { Cu.reportError("Casa: " + e); }
+}, 2000);
+'''
+with zipfile.ZipFile(omni) as z, zipfile.ZipFile(omni + '.new', 'w') as out:
+    done = 0
+    for i in z.infolist():
+        data = z.read(i)
+        extra = {'defaults/pref/mobile.js': PREFS, 'chrome/chrome/content/browser.js': KEEP}.get(i.filename)
+        if extra: data += extra.encode(); done += 1
+        n = zipfile.ZipInfo(i.filename, (2010, 1, 1, 0, 0, 0)); n.compress_type = i.compress_type
+        out.writestr(n, data)
+    assert done == 2
+os.replace(omni + '.new', omni)

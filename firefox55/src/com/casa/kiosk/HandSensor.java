@@ -8,13 +8,23 @@ import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
+import android.os.Handler;
+import android.os.HandlerThread;
+import android.os.Process;
 
-/** Avisa cuando pasa una mano: proximidad o, si no hay, cámara frontal y sensor de luz. */
+/**
+ * Avisa cuando se mueve la tablet (giroscopio o acelerómetro) o pasa una mano (proximidad o, si no hay,
+ * cámara frontal y luz). Solo funciona con la pantalla en negro y en su propio hilo, para no frenar el panel.
+ */
 @SuppressWarnings("deprecation")
 class HandSensor implements SensorEventListener {
     private final Runnable onHand;
     private final SensorManager sensors;
     private final Sensor proximity;
+    private final Handler thread;
+    private final float[] rest = new float[3];
+    private boolean resting;
+    private float distance = -1;
     private Camera camera;
     private SurfaceTexture texture;
     private float light = -1;
@@ -25,24 +35,36 @@ class HandSensor implements SensorEventListener {
         this.onHand = onHand;
         sensors = (SensorManager) context.getSystemService(Context.SENSOR_SERVICE);
         proximity = sensors.getDefaultSensor(Sensor.TYPE_PROXIMITY);
+        HandlerThread t = new HandlerThread("CasaSensores", Process.THREAD_PRIORITY_BACKGROUND);
+        t.start();
+        thread = new Handler(t.getLooper());
     }
 
-    boolean needsCamera() { return proximity == null; }
+    void start(boolean cameraAllowed) { thread.post(() -> begin(cameraAllowed)); }
 
-    void start(boolean cameraAllowed) {
-        stop();
+    void stop() { thread.post(this::end); }
+
+    private void listen(Sensor s) {
+        if (s != null) sensors.registerListener(this, s, SensorManager.SENSOR_DELAY_UI, thread);
+    }
+
+    private void begin(boolean cameraAllowed) {
+        end();
+        listen(sensors.getDefaultSensor(Sensor.TYPE_GYROSCOPE));
+        listen(sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER));
         if (proximity != null) {
-            sensors.registerListener(this, proximity, SensorManager.SENSOR_DELAY_UI);
+            listen(proximity);
             return;
         }
-        Sensor lux = sensors.getDefaultSensor(Sensor.TYPE_LIGHT);
-        if (lux != null) sensors.registerListener(this, lux, SensorManager.SENSOR_DELAY_UI);
+        listen(sensors.getDefaultSensor(Sensor.TYPE_LIGHT));
         if (cameraAllowed) startCamera();
     }
 
-    void stop() {
+    private void end() {
         sensors.unregisterListener(this);
         light = -1;
+        distance = -1;
+        resting = false;
         previous = null;
         frames = 0;
         if (camera != null) {
@@ -56,7 +78,24 @@ class HandSensor implements SensorEventListener {
     @Override public void onSensorChanged(SensorEvent e) {
         float v = e.values[0];
         if (e.sensor.getType() == Sensor.TYPE_PROXIMITY) {
-            if (v < Math.min(e.sensor.getMaximumRange(), 5f)) onHand.run();
+            // Solo al acercarse: un sensor tapado o trabado en "cerca" no debe dejarla siempre encendida.
+            float near = Math.min(e.sensor.getMaximumRange(), 5f);
+            if (v < near && distance >= near) onHand.run();
+            distance = v;
+            return;
+        }
+        if (e.sensor.getType() == Sensor.TYPE_GYROSCOPE) {
+            if (Math.abs(v) + Math.abs(e.values[1]) + Math.abs(e.values[2]) > 0.35f) onHand.run();
+            return;
+        }
+        if (e.sensor.getType() == Sensor.TYPE_ACCELEROMETER) {
+            float change = 0;
+            for (int i = 0; i < 3; i++) {
+                if (resting) change += Math.abs(e.values[i] - rest[i]);
+                rest[i] = resting ? rest[i] * 0.8f + e.values[i] * 0.2f : e.values[i];
+            }
+            resting = true;
+            if (change > 1.2f) onHand.run();
             return;
         }
         // La sombra de la mano baja la luz de golpe; el promedio sigue los cambios lentos.

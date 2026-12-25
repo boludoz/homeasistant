@@ -27,7 +27,7 @@ import java.lang.reflect.Proxy;
 public final class Kiosk implements Application.ActivityLifecycleCallbacks {
     static final String BASE = "http://192.168.1.89:5050"; // se prueba antes de escanear
     static final String PATH = "/casa";
-    static final int SCREEN_SECONDS = 60;
+    static final int SCREEN_SECONDS = 120;
     static final String BROWSER = "org.mozilla.gecko.BrowserApp";
 
     private static Kiosk self;
