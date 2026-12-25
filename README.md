@@ -9,6 +9,8 @@ Requiere Android 8 o superior.
 
 La página y el tiempo se cambian en `app/build.gradle` (`HA_PATH`, `SCREEN_SECONDS`).
 
+APK listo para instalar: [release/Casa-x86.apk](release/Casa-x86.apk)
+
 Compilar: `./gradlew assembleRelease` (JDK 17 o superior y SDK de Android 37).
 
 Estado: el buscador está probado en PC; la app todavía no se probó en un dispositivo Android.
