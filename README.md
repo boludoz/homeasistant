@@ -4,7 +4,7 @@ App de pantalla completa con el motor de Firefox 55.0.2 embebido (última versi�
 
 **APK: [release/Casa-x86.apk](release/Casa-x86.apk)** (Intel x86 de 32 bits, Android 4.0.3 o superior)
 
-- Abre `http://192.168.1.89:5050/casa` (AppDaemon / HADashboard). Si no responde, busca el panel o Home Assistant en la red local.
+- Abre `http://192.168.1.89:5050/casa` (AppDaemon / HADashboard). Si no responde, busca el panel o Home Assistant en la red actual, incluidos los hotspots de iPhone (172.20.10.x) y Android (192.168.43.x u otra).
 - Tras 60 segundos sin uso deja la pantalla en negro; se enciende al pasar la mano o tocarla.
 - Menú: 5 toques en la esquina superior izquierda.
 

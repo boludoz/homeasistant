@@ -175,7 +175,21 @@ public class Scanner {
                 }
             }
         } catch (SocketException ignored) { }
-        return new ArrayList<>(hosts);
+        return prioritize(new ArrayList<>(hosts));
+    }
+
+    /**
+     * Primero las direcciones más probables: el teléfono que comparte internet (.1) y el mismo final
+     * que tiene el servidor en casa; también las IP base habituales de iPhone y Android.
+     */
+    static List<String> prioritize(List<String> hosts) {
+        if (hosts.isEmpty()) return hosts; // sin red todavía
+        String ending = Kiosk.BASE.replaceAll("^.*\\.(\\d+)(:\\d+)?$", ".$1");
+        Set<String> out = new LinkedHashSet<>();
+        for (String h : hosts) if (h.endsWith(".1") || h.endsWith(ending)) out.add(h);
+        Collections.addAll(out, "172.20.10.1", "192.168.43.1", "192.168.49.1");
+        out.addAll(hosts);
+        return new ArrayList<>(out);
     }
 
     static List<String> range(byte[] ip, int prefix) {

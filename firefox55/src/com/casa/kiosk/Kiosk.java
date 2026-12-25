@@ -86,7 +86,7 @@ public final class Kiosk implements Application.ActivityLifecycleCallbacks {
         watching = true;
         Thread t = new Thread(() -> {
             while (true) {
-                try { Thread.sleep(30000); } catch (InterruptedException e) { return; }
+                try { Thread.sleep(15000); } catch (InterruptedException e) { return; }
                 String base = prefs(app).getString("base", BASE);
                 boolean ok = Scanner.reachable(base);
                 ui.post(() -> check(ok));
@@ -98,7 +98,7 @@ public final class Kiosk implements Application.ActivityLifecycleCallbacks {
 
     private void check(boolean ok) {
         if (ok || !isBrowser(current)) { failures = 0; return; }
-        if (++failures >= 3) { failures = 0; search(false); }
+        if (++failures >= 2) { failures = 0; search(false); }
     }
 
     private void search(boolean forget) {
