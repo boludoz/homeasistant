@@ -121,6 +121,13 @@ public class Scanner {
         }
     }
 
+    /** Deja solo http://equipo:puerto; Kiosk.open agrega siempre /casa. */
+    static String cleanBase(String typed) {
+        String s = typed.trim();
+        if (!s.matches("(?i)https?://.*")) s = "http://" + s;
+        return s.replaceAll("^([^/]+//[^/?#]*).*$", "$1");
+    }
+
     public static boolean isHomeAssistant(String base) {
         return get(base + "/manifest.json", 2500).contains("Home Assistant")
                 || get(base + "/", 2500).contains("<title>Home Assistant</title>");

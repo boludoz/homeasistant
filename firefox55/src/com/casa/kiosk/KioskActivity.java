@@ -91,9 +91,7 @@ public class KioskActivity extends Activity {
                 .setNegativeButton("Cancelar", (d, w) -> { asking = false; search(); })
                 .setPositiveButton("Abrir", (d, w) -> {
                     asking = false;
-                    String base = input.getText().toString().trim().replaceAll("/+$", "");
-                    if (!base.matches("https?://.+")) base = "http://" + base;
-                    Kiosk.open(this, base);
+                    Kiosk.open(this, Scanner.cleanBase(input.getText().toString()));
                 }).show();
     }
 }
