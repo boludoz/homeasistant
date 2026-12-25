@@ -1,16 +1,21 @@
-# Casa: kiosco de Home Assistant para tablets Android x86
+# Casa: kiosco de Home Assistant para tablets Android 4 x86
 
-App de pantalla completa con GeckoView 144 (motor de Firefox), la última versión publicada para x86 de 32 bits.
-Requiere Android 8 o superior.
+App de pantalla completa con el motor de Firefox 55.0.2 embebido (última versión compatible con Android 4.0).
 
-- Busca Home Assistant en la red local (última dirección, mDNS y escaneo de puertos) y abre `/casa`.
+**APK: [release/Casa-x86.apk](release/Casa-x86.apk)** (Intel x86 de 32 bits, Android 4.0.3 o superior)
+
+- Busca Home Assistant en todos los puertos de la red local y abre `/casa`.
 - Tras 60 segundos sin uso deja la pantalla en negro; se enciende al pasar la mano o tocarla.
 - Menú: 5 toques en la esquina superior izquierda.
 
-La página y el tiempo se cambian en `app/build.gradle` (`HA_PATH`, `SCREEN_SECONDS`).
+Estado: instala y abre en Android 4.4 emulado; falta confirmar la carga de Home Assistant.
 
-APK listo para instalar: [release/Casa-x86.apk](release/Casa-x86.apk)
+## Código
 
-Compilar: `./gradlew assembleRelease` (JDK 17 o superior y SDK de Android 37).
+- `firefox55/`: esta versión. `build.sh` descarga el APK oficial de Firefox 55.0.2, le integra `src/` y lo firma.
+  Necesita apktool, el SDK de Android, JDK 17 o superior y una clave propia `kiosk.jks` en la raíz.
+  La página y el tiempo se cambian en `Kiosk.java` (`PATH`, `SCREEN_SECONDS`).
+- `app/`: variante para Android 5 o superior con GeckoView 144.
 
-Estado: el buscador está probado en PC; la app todavía no se probó en un dispositivo Android.
+Versión modificada, no oficial y sin relación con Mozilla. Firefox es software libre bajo la licencia MPL 2.0:
+el código original está en https://archive.mozilla.org/pub/mobile/releases/55.0.2/ y https://hg.mozilla.org.

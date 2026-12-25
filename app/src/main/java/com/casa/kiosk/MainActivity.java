@@ -11,9 +11,11 @@ import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.nsd.NsdManager;
 import android.net.nsd.NsdServiceInfo;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.Process;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -73,7 +75,8 @@ public class MainActivity extends Activity {
         setContentView(root);
 
         hand = new HandSensor(this, () -> ui.post(this::wake));
-        if (hand.needsCamera() && !cameraAllowed()) requestPermissions(new String[]{Manifest.permission.CAMERA}, 1);
+        if (Build.VERSION.SDK_INT >= 23 && hand.needsCamera() && !cameraAllowed())
+            requestPermissions(new String[]{Manifest.permission.CAMERA}, 1);
 
         if (runtime == null) runtime = GeckoRuntime.create(getApplicationContext());
         openSession();
@@ -202,7 +205,7 @@ public class MainActivity extends Activity {
     private final Runnable sleep = this::darken;
 
     private boolean cameraAllowed() {
-        return checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+        return checkPermission(Manifest.permission.CAMERA, Process.myPid(), Process.myUid()) == PackageManager.PERMISSION_GRANTED;
     }
 
     private boolean dark() { return curtain.getVisibility() == View.VISIBLE; }

@@ -27,7 +27,7 @@ public class Scanner {
 
     /** Devuelve la base, p. ej. http://192.168.1.20:8123, o null. */
     public String scan(List<String> hosts) throws InterruptedException {
-        Set<String> alive = ConcurrentHashMap.newKeySet();
+        Set<String> alive = Collections.newSetFromMap(new ConcurrentHashMap<>());
         progress.update("Buscando en los puertos habituales…");
         List<int[]> jobs = new ArrayList<>();
         for (int port : COMMON) for (int h = 0; h < hosts.size(); h++) jobs.add(new int[]{h, port});

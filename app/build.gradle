@@ -5,10 +5,10 @@ android {
     compileSdk 37
     defaultConfig {
         applicationId 'com.casa.kiosk'
-        minSdk 26
+        minSdk 21
         targetSdk 35
-        versionCode 1
-        versionName '1.0'
+        versionCode 2
+        versionName '1.1'
         ndk { abiFilters 'x86' }
         buildConfigField 'String', 'HA_PATH', '"/casa"'       // página que se abre
         buildConfigField 'int', 'SCREEN_SECONDS', '60'        // segundos hasta quedar en negro
@@ -20,6 +20,8 @@ android {
             storePassword 'casakiosk'
             keyAlias 'kiosk'
             keyPassword 'casakiosk'
+            enableV1Signing true   // Android 5 y 6 solo entienden esta firma
+            enableV2Signing true
         }
     }
     // Sin kiosk.jks (no está en el repositorio) se firma con la clave de depuración
