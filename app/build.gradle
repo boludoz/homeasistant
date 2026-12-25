@@ -1,0 +1,38 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.casa.kiosk'
+    compileSdk 37
+    defaultConfig {
+        applicationId 'com.casa.kiosk'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+        ndk { abiFilters 'x86' }
+        buildConfigField 'String', 'HA_PATH', '"/casa"'       // página que se abre
+        buildConfigField 'int', 'SCREEN_SECONDS', '60'        // segundos hasta quedar en negro
+    }
+    buildFeatures { buildConfig true }
+    signingConfigs {
+        kiosk {
+            storeFile rootProject.file('kiosk.jks')
+            storePassword 'casakiosk'
+            keyAlias 'kiosk'
+            keyPassword 'casakiosk'
+        }
+    }
+    // Sin kiosk.jks (no está en el repositorio) se firma con la clave de depuración
+    buildTypes { release { signingConfig rootProject.file('kiosk.jks').exists() ? signingConfigs.kiosk : signingConfigs.debug } }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    packaging { jniLibs { useLegacyPackaging true } }
+    lint { checkReleaseBuilds false }
+}
+
+dependencies {
+    // Última versión que Mozilla publicó para x86 de 32 bits
+    implementation 'org.mozilla.geckoview:geckoview-x86:144.0.20251027123126'
+}
