@@ -16,6 +16,7 @@ public class Scanner {
     public interface Progress { void update(String text); }
 
     private static final int THREADS = 40;
+    private static final int DASHBOARD_PORT = 5050;
     private static final int[] COMMON = {8123, 80, 443, 8124, 8080, 8443, 8000, 8081, 8088, 8888, 5000, 3000, 9000};
 
     private final Progress progress;
@@ -28,6 +29,10 @@ public class Scanner {
     /** Devuelve la base, p. ej. http://192.168.1.20:8123, o null. */
     public String scan(List<String> hosts) throws InterruptedException {
         Set<String> alive = Collections.newSetFromMap(new ConcurrentHashMap<>());
+        // Primero HADashboard (5050): si no, ganaría el Home Assistant del mismo equipo.
+        progress.update("Buscando el panel en el puerto " + DASHBOARD_PORT + "…");
+        String dash = run(hosts, hosts.size(), n -> new int[]{n, DASHBOARD_PORT}, 700, alive, null);
+        if (dash != null || cancelled) return dash;
         progress.update("Buscando en los puertos habituales…");
         List<int[]> jobs = new ArrayList<>();
         for (int port : COMMON) for (int h = 0; h < hosts.size(); h++) jobs.add(new int[]{h, port});
@@ -95,26 +100,42 @@ public class Scanner {
                 ? new String[]{"https", "http"} : new String[]{"http", "https"};
         for (String scheme : schemes) {
             String base = scheme + "://" + host + ":" + port;
-            if (isHomeAssistant(base)) return base;
+            if (isDashboard(base, port == DASHBOARD_PORT ? 20000 : 2500) || isHomeAssistant(base)) return base;
         }
         return null;
     }
 
-    public static boolean isHomeAssistant(String base) {
-        return get(base + "/manifest.json").contains("Home Assistant")
-                || get(base + "/").contains("<title>Home Assistant</title>");
+    /** Panel de AppDaemon. La primera vez puede tardar porque lo compila. */
+    private static boolean isDashboard(String base, int timeout) {
+        return get(base + Kiosk.PATH, timeout).contains("gridster");
     }
 
-    private static String get(String address) {
+    /** Para una dirección ya conocida alcanza con que el servidor acepte conexiones. */
+    public static boolean reachable(String base) {
+        try (Socket s = new Socket(Proxy.NO_PROXY)) {
+            URL u = new URL(base);
+            s.connect(new InetSocketAddress(u.getHost(), u.getPort() < 0 ? u.getDefaultPort() : u.getPort()), 3000);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public static boolean isHomeAssistant(String base) {
+        return get(base + "/manifest.json", 2500).contains("Home Assistant")
+                || get(base + "/", 2500).contains("<title>Home Assistant</title>");
+    }
+
+    private static String get(String address, int timeout) {
         HttpURLConnection c = null;
         try {
             c = (HttpURLConnection) new URL(address).openConnection(Proxy.NO_PROXY);
             if (c instanceof HttpsURLConnection) relax((HttpsURLConnection) c);
             c.setConnectTimeout(1500);
-            c.setReadTimeout(2500);
+            c.setReadTimeout(timeout);
             c.setInstanceFollowRedirects(false);
             if (c.getResponseCode() != 200) return "";
-            long deadline = System.nanoTime() + 4_000_000_000L;
+            long deadline = System.nanoTime() + (timeout + 1500) * 1000000L;
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             byte[] buf = new byte[4096];
             try (InputStream in = c.getInputStream()) {

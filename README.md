@@ -4,7 +4,7 @@ App de pantalla completa con el motor de Firefox 55.0.2 embebido (última versi�
 
 **APK: [release/Casa-x86.apk](release/Casa-x86.apk)** (Intel x86 de 32 bits, Android 4.0.3 o superior)
 
-- Busca Home Assistant en todos los puertos de la red local y abre `/casa`.
+- Abre `http://192.168.1.89:5050/casa` (AppDaemon / HADashboard). Si no responde, busca el panel o Home Assistant en la red local.
 - Tras 60 segundos sin uso deja la pantalla en negro; se enciende al pasar la mano o tocarla.
 - Menú: 5 toques en la esquina superior izquierda.
 
@@ -14,7 +14,7 @@ Estado: instala y abre en Android 4.4 emulado; falta confirmar la carga de Home 
 
 - `firefox55/`: esta versión. `build.sh` descarga el APK oficial de Firefox 55.0.2, le integra `src/` y lo firma.
   Necesita apktool, el SDK de Android, JDK 17 o superior y una clave propia `kiosk.jks` en la raíz.
-  La página y el tiempo se cambian en `Kiosk.java` (`PATH`, `SCREEN_SECONDS`).
+  La página y el tiempo se cambian en `Kiosk.java` (`BASE`, `PATH`, `SCREEN_SECONDS`).
 - `app/`: variante para Android 5 o superior con GeckoView 144.
 
 Versión modificada, no oficial y sin relación con Mozilla. Firefox es software libre bajo la licencia MPL 2.0:

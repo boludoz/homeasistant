@@ -24,6 +24,7 @@ import java.lang.reflect.Proxy;
 
 /** Convierte el Firefox embebido en kiosco. GeckoApplication.onCreate llama a init(). */
 public final class Kiosk implements Application.ActivityLifecycleCallbacks {
+    static final String BASE = "http://192.168.1.89:5050"; // se prueba antes de escanear
     static final String PATH = "/casa";
     static final int SCREEN_SECONDS = 60;
     static final String BROWSER = "org.mozilla.gecko.BrowserApp";
@@ -86,8 +87,8 @@ public final class Kiosk implements Application.ActivityLifecycleCallbacks {
         Thread t = new Thread(() -> {
             while (true) {
                 try { Thread.sleep(30000); } catch (InterruptedException e) { return; }
-                String base = prefs(app).getString("base", null);
-                boolean ok = base != null && Scanner.isHomeAssistant(base);
+                String base = prefs(app).getString("base", BASE);
+                boolean ok = Scanner.reachable(base);
                 ui.post(() -> check(ok));
             }
         });
@@ -101,8 +102,7 @@ public final class Kiosk implements Application.ActivityLifecycleCallbacks {
     }
 
     private void search(boolean forget) {
-        if (forget) prefs(app).edit().remove("base").commit();
-        if (current != null) current.startActivity(new Intent(current, KioskActivity.class).putExtra("search", true));
+        if (current != null) current.startActivity(new Intent(current, KioskActivity.class).putExtra("scan", forget));
     }
 
     // ---- Pantalla en negro y encendido con la mano ----

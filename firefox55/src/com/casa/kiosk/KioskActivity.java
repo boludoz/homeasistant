@@ -57,10 +57,13 @@ public class KioskActivity extends Activity {
         cancel();
         status.setText("Buscando Home Assistant…");
         Scanner s = scanner = new Scanner(t -> ui.post(() -> status.setText(t)));
+        boolean scan = getIntent().getBooleanExtra("scan", false);
+        getIntent().removeExtra("scan");
         new Thread(() -> {
-            String base = Kiosk.prefs(this).getString("base", null);
+            String base = Kiosk.prefs(this).getString("base", Kiosk.BASE);
             try {
-                if (base == null || !Scanner.isHomeAssistant(base)) {
+                if (!scan && !Scanner.reachable(base) && Scanner.reachable(Kiosk.BASE)) base = Kiosk.BASE;
+                if (scan || !Scanner.reachable(base)) {
                     List<String> hosts = Scanner.localHosts();
                     base = hosts.isEmpty() ? null : s.scan(hosts);
                 }
@@ -83,7 +86,7 @@ public class KioskActivity extends Activity {
         cancel();
         EditText input = new EditText(this);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        input.setText(Kiosk.prefs(this).getString("base", "http://192.168."));
+        input.setText(Kiosk.prefs(this).getString("base", Kiosk.BASE));
         new AlertDialog.Builder(this).setTitle("Dirección y puerto").setView(input).setCancelable(false)
                 .setNegativeButton("Cancelar", (d, w) -> { asking = false; search(); })
                 .setPositiveButton("Abrir", (d, w) -> {
